@@ -16,8 +16,12 @@ public="$apt/public"
 cp "$apt/davekok.sources" "$public/"
 gpg --export "$(sed -n 's/^SignWith: //p' "$apt/conf/distributions")" > "$public/davekok.gpg"
 
-# packages never change once published; the indexes do
+# packages never change once published; the indexes do. New packages go
+# up first, then the indexes that point at them (and CloudFront forgets the
+# old ones), and only then do packages the indexes no longer list go, so apt
+# never sees an index whose packages are missing.
 aws s3 sync "$public/pool" "s3://$bucket/pool" --cache-control 'public, max-age=31536000, immutable'
 aws s3 sync "$public" "s3://$bucket" --exclude 'pool/*' --cache-control 'public, max-age=300' --delete
 aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/dists/*' '/davekok.*' >/dev/null
+aws s3 sync "$public/pool" "s3://$bucket/pool" --delete
 echo "Published to https://$bucket"
