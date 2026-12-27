@@ -5,6 +5,9 @@
 set -eu
 apt=$(dirname "$(readlink -f "$0")")
 bucket=apt.davekok.nl
+# the IAM user apt-davekok-publisher, which may only write this bucket and
+# refresh its CloudFront distribution
+export AWS_PROFILE="${AWS_PROFILE:-apt-davekok}"
 distribution=E1YL1QLV9H3C49   # CloudFront in front of the bucket
 
 for deb in "$@"; do

@@ -68,7 +68,10 @@ build the packages (`dpkg-buildpackage -b` in each repository) and run
 
     apt/publish ../stacktask_*.deb ../stackterm_*.deb ...
 
-which adds them to the repository, signs it and uploads it.
+which adds them to the repository, signs it and uploads it. It uploads with
+the AWS CLI profile `apt-davekok`, for an IAM user that may only write the
+repository's bucket and refresh its CloudFront distribution (set
+`AWS_PROFILE` to use another).
 
 ## License
 
