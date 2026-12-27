@@ -1,0 +1,13 @@
+stack-session.sh
+stack.desktop
+.idea/
+debian/.debhelper/
+debian/stack-session/
+debian/stack-desktop/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+debian/*.debhelper.log
+apt/db/
+apt/public/
+apt/incoming/

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Start the Stack session: labwc with StackTask as the bar. The login screen
+# runs this through /usr/share/wayland-sessions/stack.desktop.
+#
+# labwc's config (rc.xml, autostart, environment) comes from
+# ~/.config/stack/labwc when that folder exists, else from the defaults in
+# /etc/xdg/stack/labwc. To change it, copy the defaults:
+#   mkdir -p ~/.config/stack && cp -r /etc/xdg/stack/labwc ~/.config/stack/
+config="${XDG_CONFIG_HOME:-$HOME/.config}/stack/labwc"
+[ -d "$config" ] || config=@SYSCONFDIR@/xdg/stack/labwc
+
+# programs installed for this user come first
+export PATH="$HOME/.local/bin:$PATH"
+export XDG_CURRENT_DESKTOP=Stack:wlroots
+export XDG_SESSION_DESKTOP=stack
+export XDG_SESSION_TYPE=wayland
+exec labwc --config-dir "$config"

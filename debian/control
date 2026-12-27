@@ -1,0 +1,33 @@
+Source: stack-desktop
+Section: x11
+Priority: optional
+Maintainer: Dave Kok <email@davekok.nl>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Homepage: https://github.com/davekok/stack-desktop
+Vcs-Browser: https://github.com/davekok/stack-desktop
+Vcs-Git: https://github.com/davekok/stack-desktop.git
+Rules-Requires-Root: no
+
+Package: stack-session
+Architecture: all
+Depends: ${misc:Depends}, labwc, stacktask, swayidle, gtklock, dbus-bin,
+ grim, slurp, wl-clipboard, libnotify-bin, xdg-user-dirs
+Recommends: swaybg, desktop-base, mate-polkit
+Description: Stack desktop session for labwc
+ The Stack session runs labwc with StackTask as the bar, locks the screen
+ after 15 minutes idle without blanking or suspending, and takes
+ screenshots with grim and slurp. Its labwc config lives in
+ /etc/xdg/stack/labwc; a copy in ~/.config/stack/labwc takes its place.
+ It shows as "Stack" on the login screen and comes with the Stack window
+ theme.
+
+Package: stack-desktop
+Architecture: all
+Depends: ${misc:Depends}, stack-session, stacktask, stackterm, stackfolder
+Recommends: btop, network-manager-applet, blueman, pasystray, alsa-utils,
+ x-www-browser
+Description: Stack desktop (meta package)
+ Installs the Stack desktop: the Stack session on labwc with StackTask as
+ the bar, StackTerm as the terminal and StackFolder as the file manager,
+ and recommends the tray applets for network, Bluetooth and volume.

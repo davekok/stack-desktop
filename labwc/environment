@@ -1,0 +1,4 @@
+# Environment for the Stack session's labwc. See man labwc-config for what
+# else can go here, such as XKB_DEFAULT_LAYOUT for the keyboard layout.
+
+XCURSOR_THEME=Adwaita

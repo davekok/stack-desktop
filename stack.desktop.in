@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Stack
+Comment=labwc with StackTask as the bar
+Exec=@BINDIR@/stack-session
+TryExec=@BINDIR@/stack-session
+DesktopNames=Stack;wlroots

@@ -1,0 +1,30 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: stack-desktop
+Source: https://github.com/davekok/stack-desktop
+
+Files: *
+Copyright: 2026 Dave Kok
+License: GPL-3+
+
+Files: themes/Stack/openbox-3/*.png
+Copyright: 2006-2008 Olivier Fourdan <fourdan@xfce.org>
+Comment: Button images from xfwm4's Default-hdpi theme, licensed as xfwm4 is.
+License: GPL-2+
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation, either version 3 of the License, or (at your option)
+ any later version.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in "/usr/share/common-licenses/GPL-2".

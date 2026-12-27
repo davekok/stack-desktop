@@ -1,0 +1,30 @@
+# Run by labwc at the start of the Stack session.
+
+# Let D-Bus activated and systemd user services (portals, notifications)
+# find the Wayland display.
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE &
+
+# The bar first: it provides the tray and shows notifications.
+stacktask &
+
+# Wallpaper: Debian's default image.
+[ -e /usr/share/images/desktop-base/default ] &&
+    swaybg -i /usr/share/images/desktop-base/default -m fill &
+
+# Lock the screen after 15 minutes idle; no blanking, no suspend. Also lock
+# on "loginctl lock-session" and, should the system sleep, before it. Apps
+# that inhibit idle (a video playing full screen) keep it unlocked.
+swayidle -w \
+    timeout 900 'gtklock -d' \
+    lock 'gtklock -d' \
+    before-sleep 'gtklock -d' &
+
+# The password prompt for admin actions.
+[ -x /usr/libexec/polkit-mate-authentication-agent-1 ] &&
+    /usr/libexec/polkit-mate-authentication-agent-1 &
+
+# Tray applets for network, Bluetooth and volume, when installed.
+sleep 1
+for applet in nm-applet blueman-applet pasystray; do
+    command -v $applet >/dev/null && $applet &
+done

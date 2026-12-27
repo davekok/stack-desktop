@@ -1,0 +1,79 @@
+# Stack desktop
+
+A small desktop on [labwc](https://labwc.github.io/), built from three GTK 4
+apps that look alike:
+
+- [StackTask](https://github.com/davekok/stacktask), the bar: pinned and
+  running apps, a launcher, tray icons, a clock, notifications.
+- [StackTerm](https://github.com/davekok/stackterm), the terminal.
+- [StackFolder](https://github.com/davekok/stackfolder), the file manager.
+
+This repository holds the Stack session that ties them together, the
+`stack-desktop` meta package that installs all of it, and the tooling for the
+apt repository at https://apt.davekok.nl.
+
+## Install on Debian 13 (trixie)
+
+    su -c 'curl -fsSLo /usr/share/keyrings/davekok.gpg https://apt.davekok.nl/davekok.gpg'
+    su -c 'curl -fsSLo /etc/apt/sources.list.d/davekok.sources https://apt.davekok.nl/davekok.sources'
+    su -c 'apt update && apt install stack-desktop'
+
+Then pick "Stack" on the login screen.
+
+The packages:
+
+| Package | What it holds |
+|---|---|
+| `stack-desktop` | Meta package: the session and the three apps, plus the tray applets it recommends |
+| `stack-session` | The session: `stack-session`, `stack-screenshot`, the labwc defaults and the Stack window theme |
+| `stacktask`, `stackterm`, `stackfolder` | The apps, built from their own repositories |
+
+## The session
+
+`stack-session` runs labwc with its config from `~/.config/stack/labwc` when
+that folder exists, else from the defaults in `/etc/xdg/stack/labwc`. To make
+changes, copy the defaults first:
+
+    mkdir -p ~/.config/stack && cp -r /etc/xdg/stack/labwc ~/.config/stack/
+
+The default autostart starts stacktask, swaybg (Debian's wallpaper), swayidle
+(locks with gtklock after 15 minutes idle; no blanking, no suspend), the MATE
+polkit agent, and nm-applet, blueman and pasystray when installed.
+
+Keys, besides labwc's window management:
+
+| Key | Does |
+|---|---|
+| Super+Space, Super+R, Alt+F2 | the StackTask launcher |
+| Ctrl+Alt+T | StackTerm |
+| Super+E, Ctrl+Alt+F | StackFolder |
+| Ctrl+Alt+L | lock the screen |
+| Ctrl+Shift+Escape | btop in StackTerm |
+| Print, Shift+Print, Alt+Print | a screenshot of the screen, an area, a monitor |
+| Ctrl+Alt+Delete | log out |
+
+Screenshots are saved in `~/Pictures/Screenshots`, copied to the clipboard
+and announced as a notification.
+
+To install from source instead of the package:
+
+    make
+    su -c 'make install'      # PREFIX=/usr/local, SYSCONFDIR=/etc
+
+## The apt repository
+
+`apt/` holds the [reprepro](https://salsa.debian.org/debian/reprepro) config
+for https://apt.davekok.nl, served from S3 through CloudFront. To publish,
+build the packages (`dpkg-buildpackage -b` in each repository) and run
+
+    apt/publish ../stacktask_*.deb ../stackterm_*.deb ...
+
+which adds them to the repository, signs it and uploads it.
+
+## License
+
+Stack desktop is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE). The window theme's button images come from
+xfwm4's Default-hdpi theme (GPL-2 or later).

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Add .deb packages to the apt repository, sign it and upload it:
+#   apt/publish ../stacktask_0.2.1_amd64.deb ...
+# Without packages it signs and uploads what the repository already holds.
+set -eu
+apt=$(dirname "$(readlink -f "$0")")
+bucket=apt.davekok.nl
+distribution=E1YL1QLV9H3C49   # CloudFront in front of the bucket
+
+for deb in "$@"; do
+    reprepro -b "$apt" includedeb trixie "$deb"
+done
+reprepro -b "$apt" export trixie
+
+public="$apt/public"
+cp "$apt/davekok.sources" "$public/"
+gpg --export "$(sed -n 's/^SignWith: //p' "$apt/conf/distributions")" > "$public/davekok.gpg"
+
+# packages never change once published; the indexes do
+aws s3 sync "$public/pool" "s3://$bucket/pool" --cache-control 'public, max-age=31536000, immutable'
+aws s3 sync "$public" "s3://$bucket" --exclude 'pool/*' --cache-control 'public, max-age=300' --delete
+aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/dists/*' '/davekok.*' >/dev/null
+echo "Published to https://$bucket"

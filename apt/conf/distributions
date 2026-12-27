@@ -1,0 +1,7 @@
+Origin: davekok
+Label: Stack
+Codename: trixie
+Architectures: amd64
+Components: main
+Description: Stack desktop packages for Debian 13 (trixie)
+SignWith: 4FEFB4EFC47989344BBEB1361DA9AFE56461B7F6
