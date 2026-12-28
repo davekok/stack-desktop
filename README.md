@@ -23,8 +23,11 @@ apt repository at https://apt.davekok.nl.
 Then pick "Stack" on the login screen.
 
 StackGreeter comes along (it is recommended) but does not take over the login
-screen by itself: greetd runs it once `/etc/greetd/config.toml` says so; see
-[its README](https://github.com/davekok/stackgreeter#use-it-with-greetd).
+screen by itself; to make it the login screen:
+
+    su -c 'stackgreeterctl enable'
+
+See [its README](https://github.com/davekok/stackgreeter#use-it-with-greetd).
 
 The packages:
 
