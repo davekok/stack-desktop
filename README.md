@@ -1,12 +1,14 @@
 # Stack desktop
 
-A small desktop on [labwc](https://labwc.github.io/), built from three GTK 4
-apps that look alike:
+A small desktop on [labwc](https://labwc.github.io/), built from GTK 4 apps
+that look alike:
 
 - [StackTask](https://github.com/davekok/stacktask), the bar: pinned and
   running apps, a launcher, tray icons, a clock, notifications.
 - [StackTerm](https://github.com/davekok/stackterm), the terminal.
 - [StackFolder](https://github.com/davekok/stackfolder), the file manager.
+- [StackGreeter](https://github.com/davekok/stackgreeter), the login screen
+  for greetd.
 
 This repository holds the Stack session that ties them together, the
 `stack-desktop` meta package that installs all of it, and the tooling for the
@@ -20,13 +22,17 @@ apt repository at https://apt.davekok.nl.
 
 Then pick "Stack" on the login screen.
 
+StackGreeter comes along (it is recommended) but does not take over the login
+screen by itself: greetd runs it once `/etc/greetd/config.toml` says so; see
+[its README](https://github.com/davekok/stackgreeter#use-it-with-greetd).
+
 The packages:
 
 | Package | What it holds |
 |---|---|
-| `stack-desktop` | Meta package: the session and the three apps, plus the tray applets it recommends |
+| `stack-desktop` | Meta package: the session and the three apps, plus StackGreeter and the tray applets it recommends |
 | `stack-session` | The session: `stack-session`, `stack-screenshot`, the labwc defaults and the Stack window theme |
-| `stacktask`, `stackterm`, `stackfolder` | The apps, built from their own repositories |
+| `stacktask`, `stackterm`, `stackfolder`, `stackgreeter` | The apps, built from their own repositories |
 
 ## The session
 

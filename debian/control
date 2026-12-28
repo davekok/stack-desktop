@@ -25,9 +25,10 @@ Description: Stack desktop session for labwc
 Package: stack-desktop
 Architecture: all
 Depends: ${misc:Depends}, stack-session, stacktask, stackterm, stackfolder
-Recommends: btop, network-manager-applet, blueman, pasystray, alsa-utils,
- x-www-browser
+Recommends: stackgreeter, btop, network-manager-applet, blueman, pasystray,
+ alsa-utils, x-www-browser
 Description: Stack desktop (meta package)
  Installs the Stack desktop: the Stack session on labwc with StackTask as
- the bar, StackTerm as the terminal and StackFolder as the file manager,
- and recommends the tray applets for network, Bluetooth and volume.
+ the bar, StackTerm as the terminal and StackFolder as the file manager.
+ It recommends StackGreeter as the login screen and the tray applets for
+ network, Bluetooth and volume.

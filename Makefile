@@ -2,7 +2,7 @@ PREFIX     ?= /usr/local
 SYSCONFDIR ?= /etc
 # where login screens look for sessions
 SESSIONDIR ?= /usr/share/wayland-sessions
-VERSION     = 0.1.0
+VERSION     = 0.1.1
 
 all: stack-session.sh stack.desktop
 
