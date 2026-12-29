@@ -7,9 +7,14 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 # The bar first: it provides the tray and shows notifications.
 stacktask &
 
-# Wallpaper: Debian's default image.
-[ -e /usr/share/images/desktop-base/default ] &&
+# Wallpaper and window colours from the Stack theme: stack-theme session runs
+# swaybg with the theme's background and writes labwc's window theme, again
+# whenever the theme changes. Without stack-theme: Debian's default image.
+if command -v stack-theme >/dev/null; then
+    stack-theme session &
+elif [ -e /usr/share/images/desktop-base/default ]; then
     swaybg -i /usr/share/images/desktop-base/default -m fill &
+fi
 
 # Lock the screen after 15 minutes idle; no blanking, no suspend. Also lock
 # on "loginctl lock-session" and, should the system sleep, before it. Apps

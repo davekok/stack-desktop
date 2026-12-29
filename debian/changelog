@@ -1,3 +1,12 @@
+stack-desktop (0.1.2) trixie; urgency=medium
+
+  * The session runs stack-theme session for the wallpaper and window
+    colours, with swaybg and Debian's wallpaper as the fallback.
+  * labwc's config moves from ~/.config/stack/labwc to ~/.stack/labwc.
+  * stack-session recommends stack-theme.
+
+ -- Dave Kok <email@davekok.nl>  Tue, 29 Dec 2026 12:39:37 +0100
+
 stack-desktop (0.1.1) trixie; urgency=medium
 
   * stack-desktop recommends stackgreeter, the login screen for greetd.

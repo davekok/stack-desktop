@@ -2,11 +2,18 @@
 # Start the Stack session: labwc with StackTask as the bar. The login screen
 # runs this through /usr/share/wayland-sessions/stack.desktop.
 #
-# labwc's config (rc.xml, autostart, environment) comes from
-# ~/.config/stack/labwc when that folder exists, else from the defaults in
-# /etc/xdg/stack/labwc. To change it, copy the defaults:
-#   mkdir -p ~/.config/stack && cp -r /etc/xdg/stack/labwc ~/.config/stack/
-config="${XDG_CONFIG_HOME:-$HOME/.config}/stack/labwc"
+# labwc's config (rc.xml, autostart, environment) comes from ~/.stack/labwc
+# when that folder exists, else from the defaults in @SYSCONFDIR@/xdg/stack/labwc.
+# To change it, copy the defaults:
+#   mkdir -p -m 700 ~/.stack && cp -r @SYSCONFDIR@/xdg/stack/labwc ~/.stack/
+#
+# It used to live in ~/.config/stack/labwc: moved once, unless ~/.stack/labwc
+# exists already, in which case the old folder is left alone.
+config="$HOME/.stack/labwc"
+old="${XDG_CONFIG_HOME:-$HOME/.config}/stack/labwc"
+if [ ! -e "$config" ] && [ -d "$old" ]; then
+    mkdir -p -m 700 "$HOME/.stack" && mv "$old" "$config"
+fi
 [ -d "$config" ] || config=@SYSCONFDIR@/xdg/stack/labwc
 
 # programs installed for this user come first

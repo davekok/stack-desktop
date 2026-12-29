@@ -39,15 +39,27 @@ The packages:
 
 ## The session
 
-`stack-session` runs labwc with its config from `~/.config/stack/labwc` when
-that folder exists, else from the defaults in `/etc/xdg/stack/labwc`. To make
+`stack-session` runs labwc with its config from `~/.stack/labwc` when that
+folder exists, else from the defaults in `/etc/xdg/stack/labwc`. To make
 changes, copy the defaults first:
 
-    mkdir -p ~/.config/stack && cp -r /etc/xdg/stack/labwc ~/.config/stack/
+    mkdir -p -m 700 ~/.stack && cp -r /etc/xdg/stack/labwc ~/.stack/
 
-The default autostart starts stacktask, swaybg (Debian's wallpaper), swayidle
+The config used to live in `~/.config/stack/labwc`. `stack-session` moves it
+to `~/.stack/labwc` once; if both exist, `~/.stack/labwc` is used and the old
+folder is left alone.
+
+The default autostart starts stacktask, `stack-theme session`, swayidle
 (locks with gtklock after 15 minutes idle; no blanking, no suspend), the MATE
 polkit agent, and nm-applet, blueman and pasystray when installed.
+
+`stack-theme session` comes with [stack-theme](../stack-theme). It runs
+swaybg with the Stack theme's background and writes labwc's window colours to
+`~/.local/share/themes/Stack`, and does both again whenever the theme
+changes. Without stack-theme installed, the autostart runs swaybg with
+Debian's default wallpaper, as before. A copy of the autostart in
+`~/.stack/labwc` keeps whatever it says: replace its swaybg line with
+`stack-theme session &` to follow the theme.
 
 Keys, besides labwc's window management:
 
