@@ -1,3 +1,9 @@
+stack-desktop (0.1.3) trixie; urgency=medium
+
+  * Add a screenshot of the desktop to the README.
+
+ -- Dave Kok <email@davekok.nl>  Tue, 29 Dec 2026 16:54:24 +0100
+
 stack-desktop (0.1.2) trixie; urgency=medium
 
   * The session runs stack-theme session for the wallpaper and window

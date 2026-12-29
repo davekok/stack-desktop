@@ -10,6 +10,8 @@ that look alike:
 - [StackGreeter](https://github.com/davekok/stackgreeter), the login screen
   for greetd.
 
+![The Stack desktop: StackTask on the left, StackFolder on Pictures and StackTerm in front of it, over the Debian wallpaper](docs/screenshot.png)
+
 This repository holds the Stack session that ties them together, the
 `stack-desktop` meta package that installs all of it, and the tooling for the
 apt repository at https://apt.davekok.nl.
