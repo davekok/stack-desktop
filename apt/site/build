@@ -184,11 +184,12 @@ def paged(vm, key, ref, params, rows, main, breadcrumb):
         model["head"]["breadcrumb"] = breadcrumb + (str(n) if n > 1 else "")
         for name, value in here.items():
             model["data"].insert(0, {"name": name, "parameter": True, "type": "string", "value": value})
+        # next above prev: the list stacks its actions at the bottom of its right bar
+        if n < pages:
+            model["links"].append(link("next", ref, "next", "actions", dict(params, page=n + 1)))
         if n > 1:
             model["links"].append(link("prev", ref, "prev", "actions",
                                        dict(params, **({"page": n - 1} if n > 2 else {})) or None))
-        if n < pages:
-            model["links"].append(link("next", ref, "next", "actions", dict(params, page=n + 1)))
         if pages > 1:
             model["data"].append({"name": "status", "type": "string", "slot": "status",
                                   "value": f"{n} / {pages}"})
