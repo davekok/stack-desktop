@@ -20,9 +20,9 @@ fi
 # on "loginctl lock-session" and, should the system sleep, before it. Apps
 # that inhibit idle (a video playing full screen) keep it unlocked.
 swayidle -w \
-    timeout 900 'gtklock -d' \
-    lock 'gtklock -d' \
-    before-sleep 'gtklock -d' &
+    timeout 900 'stacklock -d' \
+    lock 'stacklock -d' \
+    before-sleep 'stacklock -d' &
 
 # The password prompt for admin actions.
 [ -x /usr/libexec/polkit-mate-authentication-agent-1 ] &&

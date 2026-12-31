@@ -52,8 +52,12 @@ to `~/.stack/labwc` once; if both exist, `~/.stack/labwc` is used and the old
 folder is left alone.
 
 The default autostart starts stacktask, `stack-theme session`, swayidle
-(locks with gtklock after 15 minutes idle; no blanking, no suspend), the MATE
-polkit agent, and nm-applet, blueman and pasystray when installed.
+(locks with [StackLock](https://github.com/davekok/stacklock) after 15
+minutes idle; no blanking, no suspend), the MATE polkit agent, and nm-applet,
+blueman and pasystray when installed. A labwc config of your own in
+`~/.stack/labwc` made before Stack desktop 0.1.4 still locks with gtklock,
+which stays installed for it; change `gtklock -d` to `stacklock -d` in its
+`autostart` and `rc.xml` to switch.
 
 `stack-theme session` comes with [stack-theme](../stack-theme). It runs
 swaybg with the Stack theme's background and writes labwc's window colours to

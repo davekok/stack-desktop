@@ -1,3 +1,11 @@
+stack-desktop (0.1.4) trixie; urgency=medium
+
+  * Locks with StackLock: swayidle and Ctrl+Alt+L run stacklock -d, and
+    stack-session depends on stacklock (gtklock is recommended, for
+    labwc configs of your own that still run it).
+
+ -- Dave Kok <email@davekok.nl>  Thu, 31 Dec 2026 09:27:58 +0100
+
 stack-desktop (0.1.3) trixie; urgency=medium
 
   * Add a screenshot of the desktop to the README.

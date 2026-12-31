@@ -11,9 +11,9 @@ Rules-Requires-Root: no
 
 Package: stack-session
 Architecture: all
-Depends: ${misc:Depends}, labwc, stacktask, swayidle, gtklock, dbus-bin,
+Depends: ${misc:Depends}, labwc, stacktask, swayidle, stacklock, dbus-bin,
  grim, slurp, wl-clipboard, libnotify-bin, xdg-user-dirs
-Recommends: stack-theme, swaybg, desktop-base, mate-polkit
+Recommends: stack-theme, swaybg, desktop-base, mate-polkit, gtklock
 Description: Stack desktop session for labwc
  The Stack session runs labwc with StackTask as the bar, locks the screen
  after 15 minutes idle without blanking or suspending, and takes
