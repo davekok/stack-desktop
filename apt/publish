@@ -21,9 +21,9 @@ public="$apt/public"
 cp "$apt/davekok.sources" "$public/"
 gpg --export "$(sed -n 's/^SignWith: //p' "$apt/conf/distributions")" > "$public/davekok.gpg"
 "$apt/site/build"
-# the page at its display paths: files without an extension, which S3 would
-# otherwise serve as binary/octet-stream
-pages="new lst log rel prj apps"
+# the page at its display paths: the files without an extension at the top,
+# which S3 would otherwise serve as binary/octet-stream
+pages=$(cd "$public" && find . -maxdepth 1 -type f ! -name '*.*' | sed 's|^\./||' | sort)
 
 # packages never change once published; the indexes do. New packages go
 # up first, then the indexes that point at them (and CloudFront forgets the

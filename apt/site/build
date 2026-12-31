@@ -7,13 +7,14 @@ static view models (JSON) it fetches with cook's StaticViewModelFetcher:
     /            install instructions and the latest releases
     /new         intro videos of recent releases
     /lst         every package in the repository
+    /pkg         one package: /pkg?id=<package>, with its screenshot
     /log         the changelogs, newest first
     /rel         one release: /rel?id=<source>-<version>
     /prj         the projects
     /apps        a project's apps: /apps?id=<project>
 
-Sources: site.json (projects, videos), each app's debian/changelog in
-../../<repo>, the repository's Packages index, and the cook libraries
+Sources: site.json (projects, videos), each app's debian/changelog and
+docs/screenshot.png in ../../<repo>, the repository's Packages index, and the cook libraries
 view-model/www and lcars/www from the submodules in apt/site/lib/cook
 (git submodule update --init), or from $COOK to try a cook working tree.
 
@@ -26,7 +27,7 @@ APT = os.path.dirname(SITE)
 SRC = os.path.dirname(os.path.dirname(APT))         # ~/src/stack
 PUBLIC = os.path.join(APT, "public")
 COOK = os.environ.get("COOK", os.path.join(SITE, "lib", "cook"))
-PAGES = ["new", "lst", "log", "rel", "prj", "apps"]
+PAGES = ["new", "lst", "pkg", "log", "rel", "prj", "apps"]
 
 cfg = json.load(open(os.path.join(SITE, "site.json")))
 e = html.escape
@@ -97,6 +98,49 @@ def app_description(source):
     return ""
 
 
+def app_project(source):
+    for p in cfg["projects"]:
+        for a in p["apps"]:
+            if a["source"] == source:
+                return p
+    return None
+
+
+def package_code(package, source):
+    """A package's breadcrumb: site.json's packages, else the app's code, else its start."""
+    if package in cfg.get("packages", {}):
+        return cfg["packages"][package]
+    if package == source:
+        return app_code(source)
+    return package[:5]
+
+
+def screenshot(source):
+    """The app's docs/screenshot.png and the alt text its README gives it, or None."""
+    path = os.path.join(SRC, source, "docs", "screenshot.png")
+    if not os.path.isfile(path):
+        return None
+    alt = ""
+    readme = os.path.join(SRC, source, "README.md")
+    if os.path.isfile(readme):
+        m = re.search(r"!\[([^\]]*)\]\(docs/screenshot\.png\)", open(readme, encoding="utf-8").read())
+        alt = m.group(1) if m else ""
+    return path, alt
+
+
+def long_description(text):
+    """A Debian long description (Description's further lines) as HTML paragraphs."""
+    paragraphs, cur = [], []
+    for line in text.split("\n")[1:]:
+        if line.strip() == ".":
+            paragraphs.append(cur)
+            cur = []
+        else:
+            cur.append(line.strip())
+    paragraphs.append(cur)
+    return "".join(f"<p>{inline(' '.join(p))}</p>" for p in paragraphs if p)
+
+
 def inline(text):
     """Changelog text to HTML: escape, then `code`."""
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", e(text))
@@ -146,24 +190,25 @@ def release_rows(entries):
              "date": x["date"], "time": x["time"]} for n, x in enumerate(entries, 1)]
 
 
-INSTALL = """
-<p>Debian packages for Debian 13 (trixie), signed and served from S3. They hold
-the <b>Stack desktop</b>: a small desktop on labwc, built from GTK&nbsp;4 apps that
-look alike.</p>
-<p>Add the repository's key and source, as root:</p>
-<pre style="overflow-x:auto;white-space:pre;font-size:0.8em;padding:0.8em 1em;
-border-left:0.6rem solid var(--theme-color-5);background:#000;color:var(--theme-color-6)">
-su -c 'curl -fsSLo /usr/share/keyrings/davekok.gpg \\
+PRE = ('<pre style="overflow-x:auto;white-space:pre;font-size:0.8em;padding:0.8em 1em;'
+       'border-left:0.6rem solid var(--theme-color-5);background:#000;color:var(--theme-color-6)">')
+
+INSTALL = f"""
+<p>An apt repository with Debian packages by Dave Kok, for Debian 13 (trixie).
+It is signed with its own key and served from S3.</p>
+<p>To add it, download the repository's key and its source, as root:</p>
+{PRE}su -c 'curl -fsSLo /usr/share/keyrings/davekok.gpg \\
   https://apt.davekok.nl/davekok.gpg'
 su -c 'curl -fsSLo /etc/apt/sources.list.d/davekok.sources \\
   https://apt.davekok.nl/davekok.sources'</pre>
-<p>Then install the desktop and pick <b>Stack</b> on the login screen:</p>
-<pre style="overflow-x:auto;white-space:pre;font-size:0.8em;padding:0.8em 1em;
-border-left:0.6rem solid var(--theme-color-5);background:#000;color:var(--theme-color-6)">
-su -c 'apt update && apt install stack-desktop'</pre>
-<p>Updates arrive with <code>apt update &amp;&amp; apt upgrade</code>.
-<b>NEW</b> shows what was released recently, <b>LST</b> every package,
-<b>LOG</b> the changelogs and <b>PRJ</b> the projects and their apps.</p>
+<p>Then update the package lists and install a package, for example the
+Stack desktop:</p>
+{PRE}su -c 'apt update && apt install stack-desktop'</pre>
+<p>Updates come with the rest of Debian's, through
+<code>apt update &amp;&amp; apt upgrade</code>. To remove the repository again,
+delete those two files.</p>
+<p><b>LST</b> lists every package, <b>PRJ</b> groups them by project,
+<b>LOG</b> holds the changelogs and <b>NEW</b> shows videos of recent releases.</p>
 """
 
 
@@ -191,16 +236,48 @@ def build_models(entries, pkgs, videos):
                       "data": [{"name": "videos", "slot": "videos", "value": videos}], "links": []})
 
     # /lst  every package
-    rows = [{"id": f"{p['Source']}-{latest[p['Source']]['version']}" if p["Source"] in latest else "",
-             "n": n, "arch": p["Architecture"], "package": p["Package"],
+    rows = [{"id": p["Package"], "n": n, "arch": p["Architecture"], "package": p["Package"],
              "description": e(p["Description"].split("\n")[0]),
              "version": p["Version"]} for n, p in enumerate(pkgs, 1)]
     vm["lst"] = page({"head": head("/lst", "Packages", "Every package in the repository.", "list",
                                    title="Packages", breadcrumb="lst"),
                       "data": [entry_list("entries", rows,
                                           [("n", 0, None), ("package", 1, 0), ("description", 1, 1),
-                                           ("version", 2, 0), ("arch", 2, 1)], "log-item")],
-                      "links": [link("log-item", "/rel", slot="entry-action")]})
+                                           ("version", 2, 0), ("arch", 2, 1)], "pkg-item")],
+                      "links": [link("pkg-item", "/pkg", slot="entry-action")]})
+
+    # /pkg  a page per package
+    for p in pkgs:
+        name, source = p["Package"], p["Source"]
+        x = latest.get(source)
+        project = app_project(source)
+        body = long_description(p["Description"])
+        shot = screenshot(source) if not name.endswith("-dev") else None
+        if shot:
+            body += (f'<p><img src="/screenshots/{e(source)}.png" alt="{e(shot[1])}" loading="lazy" '
+                     f'style="display:block;max-width:100%;height:auto;'
+                     f'border-left:0.6rem solid var(--theme-color-5)"></p>')
+        body += f"<p>Install it with:</p>{PRE}su -c 'apt install {e(name)}'</pre>"
+        arch = "all architectures" if p["Architecture"] == "all" else p["Architecture"]
+        facts = [f"Version {e(p['Version'])} for {e(arch)}"]
+        if project:
+            facts.append(f'part of <a href="/apps?id={e(project["id"])}">{e(project["title"])}</a>')
+        body += "<p>" + ", ".join(facts) + ".</p><p>"
+        if x and x["version"] == p["Version"]:
+            body += f'<a href="/rel?id={e(source)}-{e(x["version"])}">What changed in {e(x["version"])}</a> · '
+        body += f'<a href="https://github.com/davekok/{e(source)}">Source on GitHub</a></p>'
+        vm[f"pkg/{name}"] = page({
+            "head": head("/pkg", "Package", f"{name}: {p['Description'].splitlines()[0]}", "article",
+                         title="Package", parameters={"id": name},
+                         breadcrumb=package_code(name, source)),
+            "data": [{"name": "id", "parameter": True, "type": "string", "value": name},
+                     {"name": "title", "type": "string", "slot": "title", "value": e(name)},
+                     {"name": "description", "type": "string", "slot": "description",
+                      "value": e(p["Description"].splitlines()[0])},
+                     {"name": "article", "type": "string", "slot": "article", "value": body},
+                     {"name": "published", "type": "string", "slot": "published",
+                      "value": f"{e(p['Version'])} · {x['date']}" if x else e(p["Version"])}],
+            "links": []})
 
     # /log  changelogs, and an article per release
     vm["log"] = page({"head": head("/log", "Log", "The changelogs, newest first.", "list", title="Log",
@@ -239,7 +316,7 @@ def build_models(entries, pkgs, videos):
         arows = []
         for n, a in enumerate(p["apps"], 1):
             x = latest.get(a["source"])
-            arows.append({"id": f"{a['source']}-{x['version']}" if x else "", "n": n,
+            arows.append({"id": a["source"], "n": n,
                           "version": x["version"] if x else "", "title": e(a["title"]),
                           "description": e(a["description"]),
                           "date": x["date"] if x else "", "source": a["source"]})
@@ -249,8 +326,8 @@ def build_models(entries, pkgs, videos):
             "data": [{"name": "id", "parameter": True, "type": "string", "value": p["id"]},
                      entry_list("entries", arows,
                                 [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
-                                 ("version", 2, 0), ("date", 2, 1)], "log-item")],
-            "links": [link("log-item", "/rel", slot="entry-action")]})
+                                 ("version", 2, 0), ("date", 2, 1)], "pkg-item")],
+            "links": [link("pkg-item", "/pkg", slot="entry-action")]})
     vm["prj"] = page({"head": head("/prj", "Projects", "The projects and their apps.", "list",
                                    title="Projects", breadcrumb="prj"),
                       "data": [entry_list("entries", prows,
@@ -312,6 +389,16 @@ def main():
                 shutil.copy2(src, os.path.join(PUBLIC, "videos", name))
                 out["src" if key == "file" else key] = f"/videos/{name}"
         videos.append(out)
+
+    # screenshots, one per app
+    shots = os.path.join(PUBLIC, "screenshots")
+    if os.path.isdir(shots):
+        shutil.rmtree(shots)
+    os.makedirs(shots)
+    for source in {p["Source"] for p in pkgs}:
+        shot = screenshot(source)
+        if shot:
+            shutil.copy2(shot[0], os.path.join(shots, f"{source}.png"))
 
     # the cook libraries, as davekok.nl serves them
     copy_tree(os.path.join(COOK, "view-model", "www"), os.path.join(PUBLIC, "lib", "cook", "view-model"))

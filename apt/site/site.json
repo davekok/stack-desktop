@@ -1,7 +1,8 @@
 {
     "title": "apt.davekok.nl",
     "subtitle": "Debian packages",
-    "description": "Debian packages by Dave Kok: the Stack desktop and its apps, for Debian 13 (trixie).",
+    "description": "An apt repository with Debian packages by Dave Kok, for Debian 13 (trixie).",
+    "packages": {"stack-session": "ses", "stack-theme-dev": "thdev"},
     "projects": [
         {
             "id": "stack",
