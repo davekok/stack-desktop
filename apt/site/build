@@ -8,7 +8,7 @@ static view models (JSON) it fetches with cook's StaticViewModelFetcher:
     /new         intro videos of recent releases
     /lst         every package in the repository
     /pkg         one package: /pkg?id=<package>, with its screenshot
-    /log         the changelogs, newest first
+    /log         the changelogs, newest first; /log?page=2 and on, 15 a page
     /rel         one release: /rel?id=<source>-<version>
     /prj         the projects
     /apps        a project's apps: /apps?id=<project>
@@ -159,9 +159,40 @@ def head(ref, subtitle, description, component, layout="main-layout", title=None
     return h
 
 
-def link(name, ref, title=None, slot=None):
-    return {"name": name, "ref": ref, "displayRef": ref, "data": None, "slot": slot,
+def link(name, ref, title=None, slot=None, data=None):
+    return {"name": name, "ref": ref, "displayRef": ref, "data": data, "slot": slot,
             "title": title, "icon": None, "control": None}
+
+
+PAGE_SIZE = 15      # the rows lcars-list is designed for
+
+
+def paged(vm, key, ref, params, rows, main, breadcrumb):
+    """Put a list in vm, PAGE_SIZE rows a page.
+
+    Page 1 is at key (the plain URL), page n at key/n, with page=n as a
+    parameter after params. main(rows) makes the page's main model; this adds
+    the page parameter, prev and next in the list's actions slot and "n / m"
+    in its status slot.
+    """
+    chunks = [rows[i:i + PAGE_SIZE] for i in range(0, len(rows), PAGE_SIZE)] or [[]]
+    pages = len(chunks)
+    for n, chunk in enumerate(chunks, 1):
+        model = main(chunk)
+        here = dict(params, **({"page": n} if n > 1 else {}))
+        model["head"]["parameters"] = here
+        model["head"]["breadcrumb"] = breadcrumb + (str(n) if n > 1 else "")
+        for name, value in here.items():
+            model["data"].insert(0, {"name": name, "parameter": True, "type": "string", "value": value})
+        if n > 1:
+            model["links"].append(link("prev", ref, "prev", "actions",
+                                       dict(params, **({"page": n - 1} if n > 2 else {})) or None))
+        if n < pages:
+            model["links"].append(link("next", ref, "next", "actions", dict(params, page=n + 1)))
+        if pages > 1:
+            model["data"].append({"name": "status", "type": "string", "slot": "status",
+                                  "value": f"{n} / {pages}"})
+        vm[key if n == 1 else f"{key}/{n}"] = page(model)
 
 
 CHROME = [
@@ -239,12 +270,12 @@ def build_models(entries, pkgs, videos):
     rows = [{"id": p["Package"], "n": n, "arch": p["Architecture"], "package": p["Package"],
              "description": e(p["Description"].split("\n")[0]),
              "version": p["Version"]} for n, p in enumerate(pkgs, 1)]
-    vm["lst"] = page({"head": head("/lst", "Packages", "Every package in the repository.", "list",
-                                   title="Packages", breadcrumb="lst"),
-                      "data": [entry_list("entries", rows,
-                                          [("n", 0, None), ("package", 1, 0), ("description", 1, 1),
-                                           ("version", 2, 0), ("arch", 2, 1)], "pkg-item")],
-                      "links": [link("pkg-item", "/pkg", slot="entry-action")]})
+    paged(vm, "lst", "/lst", {}, rows, lambda chunk: {
+        "head": head("/lst", "Packages", "Every package in the repository.", "list", title="Packages"),
+        "data": [entry_list("entries", chunk,
+                            [("n", 0, None), ("package", 1, 0), ("description", 1, 1),
+                             ("version", 2, 0), ("arch", 2, 1)], "pkg-item")],
+        "links": [link("pkg-item", "/pkg", slot="entry-action")]}, "lst")
 
     # /pkg  a page per package
     for p in pkgs:
@@ -280,12 +311,12 @@ def build_models(entries, pkgs, videos):
             "links": []})
 
     # /log  changelogs, and an article per release
-    vm["log"] = page({"head": head("/log", "Log", "The changelogs, newest first.", "list", title="Log",
-                                   breadcrumb="log"),
-                      "data": [entry_list("entries", release_rows(entries),
-                                          [("n", 0, None), ("title", 1, 0), ("summary", 1, 1),
-                                           ("date", 2, 0), ("time", 2, 1)], "log-item")],
-                      "links": [link("log-item", "/rel", slot="entry-action")]})
+    paged(vm, "log", "/log", {}, release_rows(entries), lambda chunk: {
+        "head": head("/log", "Log", "The changelogs, newest first.", "list", title="Log"),
+        "data": [entry_list("entries", chunk,
+                            [("n", 0, None), ("title", 1, 0), ("summary", 1, 1),
+                             ("date", 2, 0), ("time", 2, 1)], "log-item")],
+        "links": [link("log-item", "/rel", slot="entry-action")]}, "log")
     for x in entries:
         rid = f"{x['source']}-{x['version']}"
         body = "<ul>" + "".join(f"<li>{inline(i)}</li>" for i in x["items"]) + "</ul>"
@@ -320,20 +351,18 @@ def build_models(entries, pkgs, videos):
                           "version": x["version"] if x else "", "title": e(a["title"]),
                           "description": e(a["description"]),
                           "date": x["date"] if x else "", "source": a["source"]})
-        vm[f"apps/{p['id']}"] = page({
-            "head": head("/apps", p["title"], p["description"], "list", title=p["title"],
-                         parameters={"id": p["id"]}, breadcrumb=p["code"]),
-            "data": [{"name": "id", "parameter": True, "type": "string", "value": p["id"]},
-                     entry_list("entries", arows,
+        paged(vm, f"apps/{p['id']}", "/apps", {"id": p["id"]}, arows, lambda chunk, p=p: {
+            "head": head("/apps", p["title"], p["description"], "list", title=p["title"]),
+            "data": [entry_list("entries", chunk,
                                 [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
                                  ("version", 2, 0), ("date", 2, 1)], "pkg-item")],
-            "links": [link("pkg-item", "/pkg", slot="entry-action")]})
-    vm["prj"] = page({"head": head("/prj", "Projects", "The projects and their apps.", "list",
-                                   title="Projects", breadcrumb="prj"),
-                      "data": [entry_list("entries", prows,
-                                          [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
-                                           ("apps", 2, 0), ("updated", 2, 1)], "prj-item")],
-                      "links": [link("prj-item", "/apps", slot="entry-action")]})
+            "links": [link("pkg-item", "/pkg", slot="entry-action")]}, p["code"])
+    paged(vm, "prj", "/prj", {}, prows, lambda chunk: {
+        "head": head("/prj", "Projects", "The projects and their apps.", "list", title="Projects"),
+        "data": [entry_list("entries", chunk,
+                            [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
+                             ("apps", 2, 0), ("updated", 2, 1)], "prj-item")],
+        "links": [link("prj-item", "/apps", slot="entry-action")]}, "prj")
     return vm
 
 
