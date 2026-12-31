@@ -1,3 +1,11 @@
+stack-desktop (0.1.5) trixie; urgency=medium
+
+  * stack-session recommends xdg-desktop-portal and
+    xdg-desktop-portal-gtk, so libadwaita apps follow the theme's light
+    or dark.
+
+ -- Dave Kok <email@davekok.nl>  Thu, 31 Dec 2026 10:51:51 +0100
+
 stack-desktop (0.1.4) trixie; urgency=medium
 
   * Locks with StackLock: swayidle and Ctrl+Alt+L run stacklock -d, and

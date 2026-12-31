@@ -62,7 +62,10 @@ which stays installed for it; change `gtklock -d` to `stacklock -d` in its
 `stack-theme session` comes with [stack-theme](../stack-theme). It runs
 swaybg with the Stack theme's background and writes labwc's window colours to
 `~/.local/share/themes/Stack`, and does both again whenever the theme
-changes. Without stack-theme installed, the autostart runs swaybg with
+changes. It also switches the desktop between light and dark with the theme,
+so other GTK and libadwaita apps follow; those read it through
+xdg-desktop-portal, which `stack-session` recommends together with
+xdg-desktop-portal-gtk. Without stack-theme installed, the autostart runs swaybg with
 Debian's default wallpaper, as before. A copy of the autostart in
 `~/.stack/labwc` keeps whatever it says: replace its swaybg line with
 `stack-theme session &` to follow the theme.
