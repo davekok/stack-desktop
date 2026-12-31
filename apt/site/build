@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""Generate the apt.davekok.nl site into apt/public, next to the repository.
+
+A static page that boots cook's ViewModel with the LCARS components, and
+static view models (JSON) it fetches with cook's StaticViewModelFetcher:
+
+    /            install instructions and the latest releases
+    /new         intro videos of recent releases
+    /lst         every package in the repository
+    /log         the changelogs, newest first
+    /rel         one release: /rel?id=<source>-<version>
+    /prj         the projects
+    /apps        a project's apps: /apps?id=<project>
+
+Sources: site.json (projects, videos), each app's debian/changelog in
+../../<repo>, the repository's Packages index, and the cook libraries
+view-model/www and lcars/www from the submodules in apt/site/lib/cook
+(git submodule update --init), or from $COOK to try a cook working tree.
+
+    apt/site/build          then apt/publish uploads it with the repository
+"""
+import email.utils, html, json, os, re, shutil, sys
+
+SITE = os.path.dirname(os.path.abspath(__file__))
+APT = os.path.dirname(SITE)
+SRC = os.path.dirname(os.path.dirname(APT))         # ~/src/stack
+PUBLIC = os.path.join(APT, "public")
+COOK = os.environ.get("COOK", os.path.join(SITE, "lib", "cook"))
+PAGES = ["new", "lst", "log", "rel", "prj", "apps"]
+
+cfg = json.load(open(os.path.join(SITE, "site.json")))
+e = html.escape
+
+
+# ------------------------------------------------------------ sources
+
+def changelog(source):
+    """Entries of <repo>/debian/changelog, newest first."""
+    path = os.path.join(SRC, source, "debian", "changelog")
+    entries, cur = [], None
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^(\S+) \(([^)]+)\) (\S+);", line)
+        if m:
+            cur = {"source": m.group(1), "version": m.group(2), "items": []}
+            entries.append(cur)
+        elif line.startswith("  * "):
+            cur["items"].append(line[4:].strip())
+        elif line.startswith("    ") and cur and cur["items"]:
+            cur["items"][-1] += " " + line.strip()
+        elif line.startswith(" -- "):
+            when = email.utils.parsedate_to_datetime(line.split(">", 1)[1].strip())
+            cur["date"], cur["time"] = when.strftime("%Y-%m-%d"), when.strftime("%H:%M")
+            cur["when"] = when
+    return entries
+
+
+def packages():
+    path = os.path.join(PUBLIC, "dists", "trixie", "main", "binary-amd64", "Packages")
+    pkgs = []
+    for block in open(path, encoding="utf-8").read().split("\n\n"):
+        fields, key = {}, None
+        for line in block.splitlines():
+            if line.startswith(" "):
+                fields[key] += "\n" + line[1:]
+            elif ":" in line:
+                key, val = line.split(":", 1)
+                fields[key] = val.strip()
+        if "Package" in fields:
+            fields.setdefault("Source", fields["Package"])
+            fields["Source"] = fields["Source"].split()[0]
+            pkgs.append(fields)
+    return sorted(pkgs, key=lambda p: p["Package"])
+
+
+def app_title(source):
+    for p in cfg["projects"]:
+        for a in p["apps"]:
+            if a["source"] == source:
+                return a["title"]
+    return source
+
+
+def app_code(source):
+    """The app's short code; a release's breadcrumb adds its last version number."""
+    for p in cfg["projects"]:
+        for a in p["apps"]:
+            if a["source"] == source:
+                return a["code"]
+    return source[:3]
+
+
+def app_description(source):
+    for p in cfg["projects"]:
+        for a in p["apps"]:
+            if a["source"] == source:
+                return a["description"]
+    return ""
+
+
+def inline(text):
+    """Changelog text to HTML: escape, then `code`."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", e(text))
+
+
+# ------------------------------------------------------------ view models
+
+def head(ref, subtitle, description, component, layout="main-layout", title=None, **more):
+    h = {"ref": ref, "displayRef": ref, "history": "push",
+         "pageTitle": cfg["title"], "pageSubtitle": subtitle, "pageDescription": description,
+         "design": "lcars", "language": "en", "theme": "classic",
+         "layer": "main", "layout": layout, "slot": "main", "component": component}
+    if title:
+        h["title"] = title
+    h.update(more)
+    return h
+
+
+def link(name, ref, title=None, slot=None):
+    return {"name": name, "ref": ref, "displayRef": ref, "data": None, "slot": slot,
+            "title": title, "icon": None, "control": None}
+
+
+CHROME = [
+    {"head": {"ref": "/breadcrumb", "component": "tabs", "slot": "tabs"}, "data": [], "links": []},
+    {"head": {"ref": "/header", "component": "header", "slot": "header"}, "data": [],
+     "links": [link("new", "/new", "new"), link("lst", "/lst", "lst"),
+               link("log", "/log", "log"), link("prj", "/prj", "prj")]},
+]
+
+
+def page(main, *extra):
+    return [main, *extra, *CHROME]
+
+
+def entry_list(name, rows, cols, action, slot="list"):
+    """A list field: cols are (name, index, subindex) visible, plus a hidden bound id."""
+    columns = [{"name": "id", "bind": action, "hidden": True, "index": 0}]
+    columns += [{"name": n, "index": i, "subindex": s} for n, i, s in cols]
+    return {"name": name, "slot": slot, "columns": columns, "value": rows}
+
+
+def release_rows(entries):
+    return [{"id": f"{x['source']}-{x['version']}", "n": n,
+             "title": f"{app_title(x['source'])} {x['version']}",
+             "summary": inline(x["items"][0]) if x["items"] else "",
+             "date": x["date"], "time": x["time"]} for n, x in enumerate(entries, 1)]
+
+
+INSTALL = """
+<p>Debian packages for Debian 13 (trixie), signed and served from S3. They hold
+the <b>Stack desktop</b>: a small desktop on labwc, built from GTK&nbsp;4 apps that
+look alike.</p>
+<p>Add the repository's key and source, as root:</p>
+<pre style="overflow-x:auto;white-space:pre;font-size:0.8em;padding:0.8em 1em;
+border-left:0.6rem solid var(--theme-color-5);background:#000;color:var(--theme-color-6)">
+su -c 'curl -fsSLo /usr/share/keyrings/davekok.gpg \\
+  https://apt.davekok.nl/davekok.gpg'
+su -c 'curl -fsSLo /etc/apt/sources.list.d/davekok.sources \\
+  https://apt.davekok.nl/davekok.sources'</pre>
+<p>Then install the desktop and pick <b>Stack</b> on the login screen:</p>
+<pre style="overflow-x:auto;white-space:pre;font-size:0.8em;padding:0.8em 1em;
+border-left:0.6rem solid var(--theme-color-5);background:#000;color:var(--theme-color-6)">
+su -c 'apt update && apt install stack-desktop'</pre>
+<p>Updates arrive with <code>apt update &amp;&amp; apt upgrade</code>.
+<b>NEW</b> shows what was released recently, <b>LST</b> every package,
+<b>LOG</b> the changelogs and <b>PRJ</b> the projects and their apps.</p>
+"""
+
+
+def build_models(entries, pkgs, videos):
+    vm = {}
+    latest = {}
+    for x in entries:
+        latest.setdefault(x["source"], x)
+
+    # /  install, with the latest releases beside it
+    recent = {"head": {**head("/recent", "Latest releases", "", "list", title="Latest releases"),
+                       "slot": "aside", "displayRef": None},
+              "data": [entry_list("entries", release_rows(entries[:6]),
+                                  [("n", 0, None), ("title", 1, 0), ("summary", 1, 1),
+                                   ("date", 2, 0), ("time", 2, 1)], "log-item")],
+              "links": [link("log-item", "/rel", slot="entry-action")]}
+    vm["index"] = page({"head": head("/", "Debian packages", cfg["description"], "text",
+                                     layout="two-pane-layout"),
+                        "data": [{"name": "text", "type": "string", "slot": "text", "value": INSTALL}],
+                        "links": []}, recent)
+
+    # /new  intro videos
+    vm["new"] = page({"head": head("/new", "New", "Intro videos of recent releases.", "video",
+                                   title="New", breadcrumb="new"),
+                      "data": [{"name": "videos", "slot": "videos", "value": videos}], "links": []})
+
+    # /lst  every package
+    rows = [{"id": f"{p['Source']}-{latest[p['Source']]['version']}" if p["Source"] in latest else "",
+             "n": n, "arch": p["Architecture"], "package": p["Package"],
+             "description": e(p["Description"].split("\n")[0]),
+             "version": p["Version"]} for n, p in enumerate(pkgs, 1)]
+    vm["lst"] = page({"head": head("/lst", "Packages", "Every package in the repository.", "list",
+                                   title="Packages", breadcrumb="lst"),
+                      "data": [entry_list("entries", rows,
+                                          [("n", 0, None), ("package", 1, 0), ("description", 1, 1),
+                                           ("version", 2, 0), ("arch", 2, 1)], "log-item")],
+                      "links": [link("log-item", "/rel", slot="entry-action")]})
+
+    # /log  changelogs, and an article per release
+    vm["log"] = page({"head": head("/log", "Log", "The changelogs, newest first.", "list", title="Log",
+                                   breadcrumb="log"),
+                      "data": [entry_list("entries", release_rows(entries),
+                                          [("n", 0, None), ("title", 1, 0), ("summary", 1, 1),
+                                           ("date", 2, 0), ("time", 2, 1)], "log-item")],
+                      "links": [link("log-item", "/rel", slot="entry-action")]})
+    for x in entries:
+        rid = f"{x['source']}-{x['version']}"
+        body = "<ul>" + "".join(f"<li>{inline(i)}</li>" for i in x["items"]) + "</ul>"
+        body += (f'<p>Package source: <a href="https://github.com/davekok/{e(x["source"])}/releases/tag/v{e(x["version"])}">'
+                 f'{e(x["source"])} v{e(x["version"])} on GitHub</a></p>')
+        vm[f"rel/{rid}"] = page({
+            "head": head("/rel", "Release", f"{app_title(x['source'])} {x['version']}", "article",
+                         title="Release", parameters={"id": rid},
+                         breadcrumb=app_code(x["source"]) + x["version"].rsplit(".", 1)[-1]),
+            "data": [{"name": "id", "parameter": True, "type": "string", "value": rid},
+                     {"name": "title", "type": "string", "slot": "title",
+                      "value": e(f"{app_title(x['source'])} {x['version']}")},
+                     {"name": "description", "type": "string", "slot": "description",
+                      "value": e(app_description(x["source"]))},
+                     {"name": "article", "type": "string", "slot": "article", "value": body},
+                     {"name": "published", "type": "string", "slot": "published",
+                      "value": f"{x['date']} {x['time']}"}],
+            "links": []})
+
+    # /prj  projects, and the apps of each
+    prows = []
+    for p in cfg["projects"]:
+        newest = max((latest[a["source"]] for a in p["apps"] if a["source"] in latest),
+                     key=lambda x: x["when"])
+        prows.append({"id": p["id"], "n": len(prows) + 1, "title": e(p["title"]),
+                      "description": e(p["description"]), "apps": f"{len(p['apps'])} apps",
+                      "updated": newest["date"]})
+        arows = []
+        for n, a in enumerate(p["apps"], 1):
+            x = latest.get(a["source"])
+            arows.append({"id": f"{a['source']}-{x['version']}" if x else "", "n": n,
+                          "version": x["version"] if x else "", "title": e(a["title"]),
+                          "description": e(a["description"]),
+                          "date": x["date"] if x else "", "source": a["source"]})
+        vm[f"apps/{p['id']}"] = page({
+            "head": head("/apps", p["title"], p["description"], "list", title=p["title"],
+                         parameters={"id": p["id"]}, breadcrumb=p["code"]),
+            "data": [{"name": "id", "parameter": True, "type": "string", "value": p["id"]},
+                     entry_list("entries", arows,
+                                [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
+                                 ("version", 2, 0), ("date", 2, 1)], "log-item")],
+            "links": [link("log-item", "/rel", slot="entry-action")]})
+    vm["prj"] = page({"head": head("/prj", "Projects", "The projects and their apps.", "list",
+                                   title="Projects", breadcrumb="prj"),
+                      "data": [entry_list("entries", prows,
+                                          [("n", 0, None), ("title", 1, 0), ("description", 1, 1),
+                                           ("apps", 2, 0), ("updated", 2, 1)], "prj-item")],
+                      "links": [link("prj-item", "/apps", slot="entry-action")]})
+    return vm
+
+
+# ------------------------------------------------------------ the page
+
+def index_html():
+    return f"""<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{e(cfg['title'])} — {e(cfg['subtitle'])}</title>
+        <meta name="description" content="{e(cfg['description'])}">
+        <style>:root {{ background-color: #111; }}</style>
+        <script type="module">
+            import {{ViewModel}} from "/lib/cook/view-model/vm.mjs";
+            import {{StaticViewModelFetcher}} from "/lib/cook/view-model/static-fetcher.mjs";
+            import {{LcarsComponents}} from "/lib/cook/lcars/components.mjs";
+            ViewModel.ComponentsRegistry.register("lcars", new LcarsComponents());
+            new ViewModel(new StaticViewModelFetcher("/vm")).navigateUrl(window.location);
+        </script>
+    </head>
+    <body>
+        <noscript style="color:#f90;font-family:sans-serif">{INSTALL}</noscript>
+    </body>
+</html>
+"""
+
+
+def copy_tree(src, dst):
+    if os.path.isdir(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".git*", "*.md"))
+
+
+def main():
+    for lib in ("view-model", "lcars"):
+        if not os.path.isfile(os.path.join(COOK, lib, "www", "vm.mjs" if lib == "view-model" else "components.mjs")):
+            sys.exit(f"{COOK}/{lib} is missing: git submodule update --init")
+    entries = sorted((x for p in cfg["projects"] for a in p["apps"] for x in changelog(a["source"])),
+                     key=lambda x: x["when"], reverse=True)
+    pkgs = packages()
+
+    # videos and their files
+    os.makedirs(os.path.join(PUBLIC, "videos"), exist_ok=True)
+    videos = []
+    for v in cfg["videos"]:
+        out = {k: v[k] for k in ("title", "label", "description", "published") if k in v}
+        for key in ("file", "track", "poster"):
+            if key in v:
+                src = os.path.normpath(os.path.join(SITE, v[key]))
+                name = os.path.basename(src)
+                shutil.copy2(src, os.path.join(PUBLIC, "videos", name))
+                out["src" if key == "file" else key] = f"/videos/{name}"
+        videos.append(out)
+
+    # the cook libraries, as davekok.nl serves them
+    copy_tree(os.path.join(COOK, "view-model", "www"), os.path.join(PUBLIC, "lib", "cook", "view-model"))
+    copy_tree(os.path.join(COOK, "lcars", "www"), os.path.join(PUBLIC, "lib", "cook", "lcars"))
+
+    # view models
+    vmdir = os.path.join(PUBLIC, "vm")
+    if os.path.isdir(vmdir):
+        shutil.rmtree(vmdir)
+    for name, model in build_models(entries, pkgs, videos).items():
+        path = os.path.join(vmdir, name + ".json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(model, f, ensure_ascii=False, separators=(",", ":"))
+
+    # the page, at / and at every display path (no extension: apt/publish
+    # uploads these as text/html)
+    page_html = index_html()
+    for name in ["index.html"] + PAGES:
+        path = os.path.join(PUBLIC, name)
+        if os.path.isdir(path):
+            sys.exit(f"{path} is a folder; it should be the page")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(page_html)
+    print(f"site: {len(entries)} releases, {len(pkgs)} packages, {len(videos)} videos -> {PUBLIC}")
+
+
+if __name__ == "__main__":
+    main()

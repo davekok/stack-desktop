@@ -1,0 +1,8 @@
+[submodule "apt/site/lib/cook/view-model"]
+	path = apt/site/lib/cook/view-model
+	url = https://codeberg.org/cook/view-model.git
+	branch = main
+[submodule "apt/site/lib/cook/lcars"]
+	path = apt/site/lib/cook/lcars
+	url = https://codeberg.org/cook/lcars.git
+	branch = main

@@ -1,0 +1,34 @@
+{
+    "title": "apt.davekok.nl",
+    "subtitle": "Debian packages",
+    "description": "Debian packages by Dave Kok: the Stack desktop and its apps, for Debian 13 (trixie).",
+    "projects": [
+        {
+            "id": "stack",
+            "code": "stk",
+            "title": "Stack",
+            "description": "A small desktop for Debian on labwc, built from GTK 4 apps that look alike.",
+            "homepage": "https://github.com/davekok/stack-desktop",
+            "apps": [
+                {"source": "stack-desktop", "code": "dsk", "title": "Stack desktop", "description": "The session and the meta package that installs all of it."},
+                {"source": "stacktask", "code": "tsk", "title": "StackTask", "description": "The bar: pinned and running apps, launcher, tray, clock, notifications."},
+                {"source": "stackterm", "code": "trm", "title": "StackTerm", "description": "The terminal, with vertical tabs that show what runs in them."},
+                {"source": "stackfolder", "code": "fld", "title": "StackFolder", "description": "The file manager, with folder bars and previews."},
+                {"source": "stackgreeter", "code": "grt", "title": "StackGreeter", "description": "The login screen, for greetd."},
+                {"source": "stacklock", "code": "lck", "title": "StackLock", "description": "The lock screen."},
+                {"source": "stack-theme", "code": "thm", "title": "stack-theme", "description": "The colour themes every Stack app follows, live."}
+            ]
+        }
+    ],
+    "videos": [
+        {
+            "title": "Introducing the Stack desktop",
+            "label": "Stack desktop 0.1.5",
+            "description": "<p>A tour of the Stack desktop as released in Stack desktop 0.1.5, StackTask 0.2.9 and stack-theme 0.1.4: the login screen, the bar and launcher, StackTerm, StackFolder, notifications, live theme switching, and the lock screen.</p>",
+            "file": "../../../stack-video/out/stack-intro.mp4",
+            "track": "../../../stack-video/out/stack-intro.vtt",
+            "poster": "../../../stack-video/out/stack-intro.jpg",
+            "published": "2026-12-31"
+        }
+    ]
+}

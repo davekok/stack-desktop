@@ -2,6 +2,8 @@
 # Add .deb packages to the apt repository, sign it and upload it:
 #   apt/publish ../stacktask_0.2.1_amd64.deb ...
 # Without packages it signs and uploads what the repository already holds.
+# It also regenerates the site (apt/site/build) from the changelogs and the
+# new index, and uploads it with the repository.
 set -eu
 apt=$(dirname "$(readlink -f "$0")")
 bucket=apt.davekok.nl
@@ -18,13 +20,20 @@ reprepro -b "$apt" export trixie
 public="$apt/public"
 cp "$apt/davekok.sources" "$public/"
 gpg --export "$(sed -n 's/^SignWith: //p' "$apt/conf/distributions")" > "$public/davekok.gpg"
+"$apt/site/build"
+# the page at its display paths: files without an extension, which S3 would
+# otherwise serve as binary/octet-stream
+pages="new lst log rel prj apps"
 
 # packages never change once published; the indexes do. New packages go
 # up first, then the indexes that point at them (and CloudFront forgets the
 # old ones), and only then do packages the indexes no longer list go, so apt
 # never sees an index whose packages are missing.
 aws s3 sync "$public/pool" "s3://$bucket/pool" --cache-control 'public, max-age=31536000, immutable'
-aws s3 sync "$public" "s3://$bucket" --exclude 'pool/*' --cache-control 'public, max-age=300' --delete
-aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/dists/*' '/davekok.*' >/dev/null
+aws s3 sync "$public" "s3://$bucket" --exclude 'pool/*' $(for p in $pages; do printf -- "--exclude %s " "$p"; done) --cache-control 'public, max-age=300' --delete
+for p in $pages; do
+    aws s3 cp "$public/$p" "s3://$bucket/$p" --content-type 'text/html; charset=utf-8' --cache-control 'public, max-age=300' --only-show-errors
+done
+aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/*' >/dev/null
 aws s3 sync "$public/pool" "s3://$bucket/pool" --delete
 echo "Published to https://$bucket"

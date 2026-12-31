@@ -103,6 +103,15 @@ the AWS CLI profile `apt-davekok`, for an IAM user that may only write the
 repository's bucket and refresh its CloudFront distribution (set
 `AWS_PROFILE` to use another).
 
+The same run regenerates and uploads the site at https://apt.davekok.nl
+(`apt/site/build`): one static page in the style of https://davekok.nl,
+using the [cook](https://codeberg.org/cook) view-model and LCARS components,
+and static view models generated from `apt/site/site.json` (projects,
+videos), each app's `debian/changelog` and the repository's index. cook is
+pinned as submodules in `apt/site/lib/cook` (`git submodule update --init`;
+set `COOK` to build from another checkout), and the intro video comes from
+`../stack-video/out`.
+
 ## License
 
 Stack desktop is free software: you can redistribute it and/or modify it under
